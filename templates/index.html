@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>JobTracker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside id="sidebar">
+  <div class="logo">
+    <div class="logo-icon">💼</div>
+    <span class="logo-text">JobTracker</span>
+  </div>
+  <nav>
+    <button class="nav-link active" data-view="dashboard"><span class="nav-icon">⊡</span>Dashboard</button>
+    <button class="nav-link" data-view="applications"><span class="nav-icon">≡</span>Applications</button>
+    <button class="nav-link" data-view="kanban"><span class="nav-icon">⊞</span>Kanban</button>
+    <div class="sidebar-section">Filter by Status</div>
+    <button class="filter-btn active" data-status="All"><span>All</span><span class="fbadge" id="fb-All">0</span></button>
+    <button class="filter-btn" data-status="Applied"><span>Applied</span><span class="fbadge" id="fb-Applied">0</span></button>
+    <button class="filter-btn" data-status="Screening"><span>Screening</span><span class="fbadge" id="fb-Screening">0</span></button>
+    <button class="filter-btn" data-status="Interview"><span>Interview</span><span class="fbadge" id="fb-Interview">0</span></button>
+    <button class="filter-btn" data-status="Offer"><span>Offer</span><span class="fbadge" id="fb-Offer">0</span></button>
+    <button class="filter-btn" data-status="Rejected"><span>Rejected</span><span class="fbadge" id="fb-Rejected">0</span></button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">JS</div>
+      <div><div class="user-name">Job Seeker</div><div class="user-sub">Actively hunting 🔥</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── Mobile Top Bar ── -->
+<header id="topbar">
+  <button id="menuBtn">☰</button>
+  <span class="logo-text">JobTracker</span>
+  <button class="btn btn-primary btn-sm" onclick="openForm()">+ Add</button>
+</header>
+<div class="overlay" id="overlay"></div>
+
+<!-- ── Main Content ── -->
+<main id="main">
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="ph">
+      <div><div class="ph-title">Dashboard</div><div class="ph-sub">Your job search at a glance</div></div>
+      <button class="btn btn-primary" onclick="openForm()">+ Add Application</button>
+    </div>
+    <div class="stats">
+      <div class="stat" onclick="gotoStatus('All')">
+        <div class="stat-n" id="sTotal">0</div>
+        <div class="stat-l">Total Applied</div>
+        <div class="stat-hint">all time</div>
+      </div>
+      <div class="stat c-blue" onclick="gotoStatus('Interview')">
+        <div class="stat-n" id="sInterview">0</div>
+        <div class="stat-l">Interviews</div>
+        <div class="stat-hint">active</div>
+      </div>
+      <div class="stat c-green" onclick="gotoStatus('Offer')">
+        <div class="stat-n" id="sOffer">0</div>
+        <div class="stat-l">Offers</div>
+        <div class="stat-hint">🎉</div>
+      </div>
+      <div class="stat c-red" onclick="gotoStatus('Rejected')">
+        <div class="stat-n" id="sRejected">0</div>
+        <div class="stat-l">Rejected</div>
+        <div class="stat-hint">keep going</div>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <div class="panel">
+        <div class="panel-title">Recent Applications</div>
+        <div id="recList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Status Breakdown</div>
+        <div id="barChart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPLICATIONS -->
+  <section class="view" id="view-applications">
+    <div class="ph">
+      <div><div class="ph-title">Applications</div><div class="ph-sub" id="appSub">—</div></div>
+      <button class="btn btn-primary" onclick="openForm()">+ Add Application</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="searchQ" placeholder="Search company, role, location…" oninput="debounceLoad()"/>
+      </div>
+      <select id="sortBy" onchange="loadJobs()">
+        <option value="created_at">Date Added</option>
+        <option value="applied_date">Applied Date</option>
+        <option value="company">Company A–Z</option>
+        <option value="status">Status</option>
+        <option value="priority">Priority</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <table id="jobTable">
+        <thead>
+          <tr>
+            <th>Company</th><th>Role</th><th>Location</th>
+            <th>Status</th><th>Priority</th><th>Applied</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jobBody"></tbody>
+      </table>
+      <div class="empty hide" id="emptyMsg">
+        <div class="empty-icon">📋</div>
+        <p>No applications yet. Start tracking!</p>
+        <button class="btn btn-primary" onclick="openForm()">+ Add First Job</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KANBAN -->
+  <section class="view" id="view-kanban">
+    <div class="ph">
+      <div><div class="ph-title">Kanban Board</div><div class="ph-sub">Drag cards to update status</div></div>
+      <button class="btn btn-primary" onclick="openForm()">+ Add Application</button>
+    </div>
+    <div class="kanban" id="kanban"></div>
+  </section>
+
+</main>
+
+<!-- ── Add / Edit Modal ── -->
+<div class="modal-bg hide" id="formModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="formTitle">Add Application</h2>
+      <button class="close-btn" onclick="closeForm()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="jobForm" onsubmit="submitForm(event)">
+        <input type="hidden" id="fId"/>
+        <div class="form-row">
+          <div class="fg"><label>Company *</label><input id="fCompany" placeholder="e.g. Google" required/></div>
+          <div class="fg"><label>Role *</label><input id="fRole" placeholder="e.g. Software Engineer" required/></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Location</label><input id="fLocation" placeholder="Remote / City"/></div>
+          <div class="fg"><label>Job Type</label>
+            <select id="fJobType">
+              <option>Full-time</option><option>Part-time</option>
+              <option>Contract</option><option>Internship</option><option>Freelance</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Status</label>
+            <select id="fStatus">
+              <option>Applied</option><option>Screening</option><option>Interview</option>
+              <option>Technical Test</option><option>Offer</option>
+              <option>Rejected</option><option>Withdrawn</option>
+            </select>
+          </div>
+          <div class="fg"><label>Priority</label>
+            <select id="fPriority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Applied Date</label><input type="date" id="fApplied"/></div>
+          <div class="fg"><label>Follow-up Date</label><input type="date" id="fFollowup"/></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Salary Range</label><input id="fSalary" placeholder="e.g. $80k–$100k"/></div>
+          <div class="fg"><label>Job URL</label><input type="url" id="fUrl" placeholder="https://…"/></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Contact Name</label><input id="fCName" placeholder="Recruiter name"/></div>
+          <div class="fg"><label>Contact Email</label><input type="email" id="fCEmail" placeholder="recruiter@co.com"/></div>
+        </div>
+        <div class="fg full"><label>Notes</label><textarea id="fNotes" rows="3" placeholder="Any notes about this role…"></textarea></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" onclick="closeForm()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveBtn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── Detail Modal ── -->
+<div class="modal-bg hide" id="detailModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div><h2 id="dtTitle">—</h2><div class="modal-sub" id="dtSub"></div></div>
+      <button class="close-btn" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body detail-body">
+      <div>
+        <div class="dg" id="dtGrid"></div>
+        <div class="notes-box" id="dtNotes"></div>
+      </div>
+      <div>
+        <div class="panel-title">Activity Timeline</div>
+        <div class="tl-add">
+          <input id="tlNote" placeholder="Add a note…"/>
+          <select id="tlKind">
+            <option>Note</option><option>Email Sent</option><option>Interview</option>
+            <option>Follow-up</option><option>Offer</option><option>Other</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="addEvent()">Add</button>
+        </div>
+        <div class="tl" id="tlList"></div>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost" onclick="editFromDetail()">✎ Edit</button>
+      <button class="btn btn-danger" onclick="deleteFromDetail()">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="hide" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
